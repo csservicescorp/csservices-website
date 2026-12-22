@@ -5,7 +5,7 @@ import fs from 'node:fs';
 const read = f => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 const visible = html => html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<style[\s\S]*?<\/style>/g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, ' ');
 
-for (const [file, slug, service] of [['pressure-cleaning.html', 'pressure-cleaning', 'pressure_cleaning'], ['products.html', 'products', 'remodeling']]) {
+for (const [file, slug, service] of [['pressure-cleaning.html', 'pressure-cleaning', 'pressure_cleaning']]) {
   test(file + ' is a complete service page with the quote form', () => {
     const html = read(file);
     assert.match(html, /<form[^>]*id="leadForm"/);
@@ -116,7 +116,7 @@ test('Products preserves both old flooring URLs and the twelve floor previews', 
   for (const source of ['/vinyl-flooring', '/vinyl-flooring.html']) {
     assert.ok(redirects.some(r => r.source === source && r.destination === '/products#vinyl' && r.statusCode === 301));
   }
-  for (const id of ['vinyl','choose-your-floor','cabinets','doorViewer','chooseDoor','chooseFloor','selectedProducts']) {
+  for (const id of ['vinyl','choose-your-floor','cabinets','doorViewer','cabinetActions','floorActions']) {
     assert.ok(page.includes('id="' + id + '"'));
   }
   const floors = JSON.parse(read('images/floors/floors.json'));
@@ -127,7 +127,17 @@ test('Products preserves both old flooring URLs and the twelve floor previews', 
       assert.ok(fs.existsSync(new URL('../images/floors/' + file + '.webp', import.meta.url)));
     }
   }
-  assert.match(page, /<option value="vinyl_flooring">/);
+  assert.doesNotMatch(page, /<form|lead-capture\.js|emailjs\.init/);
+  assert.match(page, /<link rel="canonical" href="https:\/\/csservicesfl.com\/products">/);
+  assert.ok(read('sitemap.xml').includes('https://csservicesfl.com/products<'));
+  assert.ok(JSON.parse(read('vercel.json')).rewrites.some(r => r.source === '/products' && r.destination === '/products.html'));
+  for (const id of ['cabinetActions', 'floorActions']) {
+    const group = page.split('id="' + id + '"')[1].split('</div>')[0];
+    assert.ok(group.includes('https://wa.me/19542631159') && group.includes('Send via WhatsApp'));
+    assert.ok(group.includes('Copy details'));
+  }
+  assert.match(page, /GTM-WJD9DQS5/);
+  assert.match(page, /G-D7FQXH0TTJ/);
   assert.match(page, /src="\/products.js"/);
   for (const file of ['index.html','services.html']) assert.ok(read(file).includes('href="/products#cabinets"'));
 });

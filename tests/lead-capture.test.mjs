@@ -63,12 +63,3 @@ test('sheetSource names every page with a quote form', () => {
     '/pressure-cleaning': 'Pressure Cleaning Page', '/vinyl-flooring': 'Vinyl Flooring Page', '/parking-lot-striping': 'Parking Lot Page', '/': 'Homepage' };
   for (const [p, want] of Object.entries(cases)) assert.equal(L.sheetSource(p), want, p);
 });
-
-test('Products puts the selected finishes and the customer message in the shared quote', () => {
-  const L = load();
-  const selected_products = 'ProCraft cabinet - Aspen Truffle (ASTR)\nCoastal Collection vinyl - Golden Haze (FC55900)';
-  const p = L.buildPayload({ selected_products, message: 'Kitchen and entry', service: 'remodeling' }, {}, '/products');
-  assert.equal(p.message, selected_products + '\n\nKitchen and entry');
-  assert.equal(L.sheetSource(p.page), 'Products Page');
-  assert.equal(L.buildPayload({ message: 'Hello' }, {}, '/').message, 'Hello');
-});
