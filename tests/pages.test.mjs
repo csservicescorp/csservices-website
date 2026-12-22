@@ -5,7 +5,7 @@ import fs from 'node:fs';
 const read = f => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 const visible = html => html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<style[\s\S]*?<\/style>/g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, ' ');
 
-for (const [file, slug, service] of [['pressure-cleaning.html', 'pressure-cleaning', 'pressure_cleaning'], ['vinyl-flooring.html', 'vinyl-flooring', 'vinyl_flooring']]) {
+for (const [file, slug, service] of [['pressure-cleaning.html', 'pressure-cleaning', 'pressure_cleaning'], ['products.html', 'products', 'remodeling']]) {
   test(file + ' is a complete service page with the quote form', () => {
     const html = read(file);
     assert.match(html, /<form[^>]*id="leadForm"/);
@@ -58,14 +58,14 @@ test('every page with the mobile menu links the new service pages', () => {
   for (const f of fs.readdirSync(new URL('..', import.meta.url)).filter(f => f.endsWith('.html'))) {
     const html = read(f);
     if (!html.includes('mnav-panel')) continue;
-    assert.ok(html.includes('href="pressure-cleaning"') && html.includes('href="vinyl-flooring"'), f);
+    assert.ok(html.includes('href="pressure-cleaning"') && html.includes('href="/products#vinyl"') && html.includes('href="/products" class="tnl') && html.includes('href="/products" class="mnav-link'), f);
   }
 });
 
 test('services page lists pressure cleaning and vinyl flooring', () => {
   const html = read('services.html');
   assert.match(html, /href="\/pressure-cleaning"/);
-  assert.match(html, /href="\/vinyl-flooring"/);
+  assert.match(html, /href="\/products#vinyl"/);
 });
 
 test('unit count is the official 1,200+ on every page', () => {
@@ -86,10 +86,10 @@ test('no em or en dashes anywhere a visitor or Google reads', () => {
 });
 
 test('pressure cleaning and vinyl flooring use the standard service page layout', () => {
-  for (const f of ['pressure-cleaning.html', 'vinyl-flooring.html']) {
+  for (const f of ['pressure-cleaning.html', 'products.html']) {
     const html = read(f);
     assert.ok(!/pv-|service-premium/.test(html), f + ' still has premium-only markup');
-    assert.match(html, /<section class="svc-hero">/);
+    assert.match(html, /<(?:section|header) class="svc-hero">/);
     assert.match(html, /<div class="gal-grid">/);
     assert.match(html, /Mon to Fri, 9 AM to 5 PM/);
   }
@@ -107,4 +107,66 @@ test('parking lot page is a complete service page with before, during and after 
   assert.ok(read('sitemap.xml').includes('https://csservicesfl.com/parking-lot-striping<'));
   assert.ok(JSON.parse(read('vercel.json')).rewrites.some(r => r.source === '/parking-lot-striping' && r.destination === '/parking-lot-striping.html'));
   for (const f of pages()) if (read(f).includes('mnav-panel')) assert.ok(read(f).includes('href="parking-lot-striping"'), f);
+});
+
+
+test('Products preserves both old flooring URLs and the twelve floor previews', () => {
+  const page = read('products.html');
+  const { redirects } = JSON.parse(read('vercel.json'));
+  for (const source of ['/vinyl-flooring', '/vinyl-flooring.html']) {
+    assert.ok(redirects.some(r => r.source === source && r.destination === '/products#vinyl' && r.statusCode === 301));
+  }
+  for (const id of ['vinyl','choose-your-floor','cabinets','doorViewer','chooseDoor','chooseFloor','selectedProducts']) {
+    assert.ok(page.includes('id="' + id + '"'));
+  }
+  const floors = JSON.parse(read('images/floors/floors.json'));
+  assert.equal(floors.length, 12);
+  for (const { name, code, slug } of floors) {
+    assert.ok(page.includes("['" + name + "', '" + code + "', '" + slug + "']"));
+    for (const file of [slug, slug + '-sm', 'swatch-' + slug]) {
+      assert.ok(fs.existsSync(new URL('../images/floors/' + file + '.webp', import.meta.url)));
+    }
+  }
+  assert.match(page, /<option value="vinyl_flooring">/);
+  assert.match(page, /src="\/products.js"/);
+  for (const file of ['index.html','services.html']) assert.ok(read(file).includes('href="/products#cabinets"'));
+});
+
+test('Products matches the ProCraft Signature Series names, codes, order and local WebP images', () => {
+  const page = read('products.html');
+  const catalog = {
+    ASTR: 'Aspen Truffle',
+    ASTI: 'Aspen Timber',
+    ASOA: 'Aspen Oatmeal',
+    LSC: 'Liberty Shaker Cemento',
+    CD: 'Charleston Driftwood',
+    ESC: 'Essence Cemento',
+    LSB: 'Liberty Shaker Blue',
+    LSE: 'Liberty Shaker Espresso',
+    LSG: 'Liberty Shaker Grey',
+    LSK: 'Liberty Shaker Karamel',
+    LSW: 'Liberty Shaker White',
+    NME: 'Newport Millstone',
+    LSO: 'Liberty Shaker Oatmeal',
+    AO: 'Arlington Oatmeal',
+    WA: 'Windsor Ashen',
+    SSK: 'Slim Shaker Karamel',
+    LSR: 'Liberty Shaker Rift',
+    SSO: 'Slim Shaker Oatmeal',
+    LSA: 'Liberty Shaker Ashen',
+    SSRW: 'Slim Shaker Rift-Oak Wash',
+    LSBO: 'Liberty Shaker Black Oak',
+    LSEG: 'Liberty Shaker Evergreen',
+    LSP: 'Liberty Shaker Pine',
+    LSBK: 'Liberty Shaker Black'
+  };
+  assert.deepEqual([...page.matchAll(/class="door"[^>]*data-code="([A-Z]+)"/g)].map(m => m[1]), Object.keys(catalog));
+  for (const [code, name] of Object.entries(catalog)) {
+    const image = 'images/procraft/' + code.toLowerCase() + '.webp';
+    const card = page.split('data-code="' + code + '"')[1].split('</a>')[0];
+    assert.ok(card.includes('src="/' + image + '"'));
+    assert.ok(card.includes('<strong>' + name + '</strong><span>' + code + '</span>'));
+    const data = fs.readFileSync(new URL('../' + image, import.meta.url));
+    assert.equal(data.toString('ascii', 8, 12), 'WEBP');
+  }
 });

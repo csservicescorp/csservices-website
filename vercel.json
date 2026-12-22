@@ -1,5 +1,7 @@
 {
   "redirects": [
+    { "source": "/vinyl-flooring", "destination": "/products#vinyl", "statusCode": 301 },
+    { "source": "/vinyl-flooring.html", "destination": "/products#vinyl", "statusCode": 301 },
     { "source": "/home", "destination": "/", "statusCode": 301 },
     { "source": "/index.html", "destination": "/", "statusCode": 301 },
     { "source": "/index.html/", "destination": "/", "statusCode": 301 },
@@ -29,7 +31,7 @@
   "rewrites": [
     { "source": "/thank-you", "destination": "/thank-you.html" },
     { "source": "/pressure-cleaning", "destination": "/pressure-cleaning.html" },
-    { "source": "/vinyl-flooring", "destination": "/vinyl-flooring.html" },
+    { "source": "/products", "destination": "/products.html" },
     { "source": "/parking-lot-striping", "destination": "/parking-lot-striping.html" }
   ]
 }

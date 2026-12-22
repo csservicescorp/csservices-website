@@ -9,7 +9,7 @@
   var SERVICE_NAMES = { pressure_cleaning: 'Pressure cleaning', vinyl_flooring: 'Vinyl flooring', painting: 'Painting',
     hoa_maintenance: 'HOA maintenance', remodeling: 'Remodeling', property_maintenance: 'Property maintenance',
     parking_lot: 'Parking lot sealcoating and striping', other: 'Other' };
-  var PAGES = [['pressure', 'Pressure Cleaning Page'], ['vinyl', 'Vinyl Flooring Page'], ['hoa', 'HOA Page'], ['siman', 'Siman Method Page'],
+  var PAGES = [['products', 'Products Page'], ['pressure', 'Pressure Cleaning Page'], ['vinyl', 'Vinyl Flooring Page'], ['hoa', 'HOA Page'], ['siman', 'Siman Method Page'],
     ['painting', 'Painting Page'], ['remodeling', 'Remodeling Page'], ['property-maintenance', 'Property Maintenance Page'],
     ['testimonials', 'Reviews Page'], ['services', 'Services Page'], ['parking', 'Parking Lot Page']];
 
@@ -34,7 +34,7 @@
     var p = {
       name: data.name || '', phone: data.phone || '', email: data.email || '', address: data.address || '',
       city: data.city || data.address || '', service: data.service || 'other', service_details: data.service_details || '',
-      heard_about: data.heard_about || 'other', message: data.message || '', website: data.website || '', page: pagePath || ''
+      heard_about: data.heard_about || 'other', message: [data.selected_products, data.message].filter(Boolean).join('\n\n'), website: data.website || '', page: pagePath || ''
     };
     Object.keys(attr || {}).forEach(function (k) { p[k] = attr[k]; });
     return p;
